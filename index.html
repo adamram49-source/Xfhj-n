@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="he">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>משחק העיגולים</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      background: #0f172a;
+      color: white;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+
+    .screen { display: none; text-align: center; }
+    .active { display: block; }
+
+    button {
+      padding: 12px 20px;
+      margin: 10px;
+      font-size: 16px;
+      border-radius: 12px;
+      border: none;
+      cursor: pointer;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 80px);
+      gap: 12px;
+      justify-content: center;
+      margin: 20px auto;
+    }
+
+    .circle {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: #38bdf8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .circle.hidden { background: #1e293b; cursor: default; }
+    .circle.hit { background: #ef4444; }
+    .circle.safe { background: #22c55e; }
+
+    .divider { height: 4px; background: white; margin: 10px 0; }
+
+    .hearts { font-size: 22px; margin: 10px; }
+
+    .winner { font-size: 32px; color: gold; }
+  </style>
+</head>
+<body>
+
+<!-- Home -->
+<div id="home" class="screen active">
+  <h1>משחק הפצצות</h1>
+  <button onclick="startGame()">פתיחת משחק</button>
+</div>
+
+<!-- Code Screen -->
+<div id="codeScreen" class="screen">
+  <h2>הקוד שלך:</h2>
+  <h1 id="gameCode"></h1>
+  <button onclick="goToPlacement(1)">התחל</button>
+</div>
+
+<!-- Placement -->
+<div id="placement" class="screen">
+  <h2 id="placementTitle"></h2>
+  <div class="grid" id="placementGrid"></div>
+  <button onclick="confirmPlacement()">אישור בחירה</button>
+</div>
+
+<!-- Game -->
+<div id="game" class="screen">
+  <div class="hearts" id="hearts"></div>
+  <h2 id="turnText"></h2>
+
+  <div class="grid" id="enemyGrid"></div>
+
+  <h1 id="resultText"></h1>
+  <button onclick="goHome()">חזרה הביתה</button>
+</div>
+
+<script>
+let code = "";
+let currentPlayer = 1;
+let placements = { 1: [], 2: [] };
+let hearts = { 1: 3, 2: 3 };
+let turn = 1;
+
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function randomCode() {
+  return Math.random().toString(36).substring(2, 7).toUpperCase();
+}
+
+function startGame() {
+  code = randomCode();
+  document.getElementById('gameCode').innerText = code;
+  show('codeScreen');
+}
+
+function goToPlacement(player) {
+  currentPlayer = player;
+  renderPlacement();
+  show('placement');
+}
+
+function renderPlacement() {
+  document.getElementById('placementTitle').innerText = `שחקן ${currentPlayer} - בחר 3 פצצות`;
+  const grid = document.getElementById('placementGrid');
+  grid.innerHTML = "";
+
+  for (let i = 0; i < 9; i++) {
+    const c = document.createElement('div');
+    c.className = 'circle';
+    c.onclick = () => togglePlacement(i, c);
+
+    if (placements[currentPlayer].includes(i)) {
+      c.innerText = '❌';
+    }
+
+    grid.appendChild(c);
+  }
+}
+
+function togglePlacement(i, el) {
+  const arr = placements[currentPlayer];
+
+  if (arr.includes(i)) {
+    placements[currentPlayer] = arr.filter(x => x !== i);
+    el.innerText = '';
+  } else if (arr.length < 3) {
+    arr.push(i);
+    el.innerText = '❌';
+  }
+}
+
+function confirmPlacement() {
+  if (placements[currentPlayer].length !== 3) return alert('צריך לבחור בדיוק 3');
+
+  if (currentPlayer === 1) {
+    goToPlacement(2);
+  } else {
+    startBattle();
+  }
+}
+
+function startBattle() {
+  turn = 1;
+  renderBattle();
+  show('game');
+}
+
+function renderBattle() {
+  document.getElementById('turnText').innerText = `תור שחקן ${turn}`;
+  document.getElementById('hearts').innerText = `❤️ ${hearts[1]} | ❤️ ${hearts[2]}`;
+
+  const grid = document.getElementById('enemyGrid');
+  grid.innerHTML = '';
+
+  for (let i = 0; i < 9; i++) {
+    const c = document.createElement('div');
+    c.className = 'circle';
+    c.onclick = () => chooseCircle(i, c);
+    grid.appendChild(c);
+  }
+}
+
+function chooseCircle(i, el) {
+  if (el.classList.contains('hidden')) return;
+
+  const enemy = turn === 1 ? 2 : 1;
+
+  if (placements[enemy].includes(i)) {
+    el.classList.add('hit');
+    el.innerText = '💥';
+    hearts[turn]--;
+  } else {
+    el.classList.add('safe');
+    el.innerText = '✔';
+  }
+
+  el.classList.add('hidden');
+
+  if (hearts[turn] <= 0) {
+    endGame(enemy);
+    return;
+  }
+
+  turn = enemy;
+  renderBattle();
+}
+
+function endGame(winner) {
+  document.getElementById('resultText').innerText = `🎉 שחקן ${winner} ניצח!`;
+}
+
+function goHome() {
+  placements = { 1: [], 2: [] };
+  hearts = { 1: 3, 2: 3 };
+  show('home');
+}
+</script>
+
+</body>
+</html>
